@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SYSTEM">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>SYSTEM BREACH</title>
+<style>
+/* ================= БАЗА ================= */
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', monospace;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; }
+html, body { height: 100%; overscroll-behavior: none; background: #000; }
+body {
+  color: #ff2a2a;
+  height: 100dvh;
+  display: flex; justify-content: center; align-items: center;
+  padding: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));
+  overflow: hidden;
+  touch-action: manipulation;
+  position: relative;
+  perspective: 1000px;
+}
+
+/* ================= ФОН (КАРТИНКА) ================= */
+#bg-image {
+  position: fixed; inset: -5%; z-index: -1;
+  background: url('mask.jpg') center / cover no-repeat;
+  filter: blur(8px) brightness(0.4) contrast(1.2) saturate(1.2);
+  transform: scale(1.1);
+  transition: transform 0.1s ease-out;
+  will-change: transform;
+}
+#bg-overlay {
+  position: fixed; inset: 0; z-index: 0;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.95) 100%);
+  pointer-events: none;
+}
+
+/* ================= МАТРИЦА И ЭФФЕКТЫ ================= */
+#matrix { position: fixed; inset: 0; z-index: 1; opacity: 0.2; mix-blend-mode: screen; }
+.crt {
+  position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.2) 0px, rgba(0,0,0,0.2) 1px, transparent 1px, transparent 3px);
+  mix-blend-mode: multiply;
+}
+.vignette {
+  position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.9) 100%);
+  animation: flicker 4s infinite;
+}
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  5% { opacity: 0.85; }
+  10% { opacity: 1; }
+  50% { opacity: 0.95; }
+}
+
+/* ================= КАРТОЧКА ================= */
+.b {
+  position: relative; z-index: 3;
+  border: 2px solid #ff2a2a;
+  background: rgba(5, 0, 0, 0.85);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  padding: 25px 20px;
+  border-radius: 12px;
+  max-width: 400px; width: 100%;
+  box-shadow: 0 0 40px rgba(255,42,42,0.3), inset 0 0 20px rgba(255,42,42,0.1);
+  animation: pulse 2s infinite;
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+@keyframes pulse {
+  0%,100% { box-shadow: 0 0 20px rgba(255,42,42,0.3), inset 0 0 20px rgba(255,42,42,0.1); }
+  50%     { box-shadow: 0 0 50px rgba(255,42,42,0.6), inset 0 0 30px rgba(255,42,42,0.2); }
+}
+
+/* ================= ТЕКСТ ================= */
+.glitch {
+  font-size: 26px; font-weight: bold; margin-bottom: 12px;
+  position: relative; color: #ff2a2a;
+  text-shadow: 0 0 10px #ff2a2a;
+  animation: glitch 3s infinite;
+}
+@keyframes glitch {
+  0%,90%,100% { transform: translate(0); }
+  92% { transform: translate(-2px,1px); color:#0ff; text-shadow: 0 0 10px #0ff; }
+  94% { transform: translate(2px,-1px); color:#ff0; text-shadow: 0 0 10px #ff0; }
+  96% { transform: translate(-1px,-1px); }
+}
+.t {
+  font-size: 42px; font-weight: bold; color: #ffea00; margin: 15px 0;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 15px #ffea00, 0 0 30px #ffea00;
+  letter-spacing: 3px;
+}
+p { color: #ddd; font-size: 14px; margin-bottom: 15px; line-height: 1.5; }
+
+/* ================= ИНПУТ ================= */
+input {
+  width: 100%; padding: 16px; font-size: 26px; text-align: center;
+  background: #0a0000; border: 2px solid #ff2a2a; color: #fff;
+  border-radius: 8px; outline: none; letter-spacing: 10px;
+  -webkit-user-select: text; user-select: text;
+  font-family: 'Courier New', monospace;
+  transition: border-color .2s, box-shadow .2s;
+}
+input:focus { box-shadow: 0 0 25px #ff2a2a; border-color: #ff5555; }
+input:disabled { border-color: #333; color: #555; background: #050505; }
+#e { color: #ffea00; font-size: 13px; margin-top: 12px; min-height: 18px; line-height: 1.5; font-weight: bold; }
+
+/* ================= ЛОГ ================= */
+#log {
+  background: #050505; border: 1px solid #331111;
+  padding: 10px; border-radius: 6px; margin-top: 15px;
+  font-size: 11px; color: #0f8; height: 80px;
+  overflow: hidden; text-align: left;
+  line-height: 1.6;
+  box-shadow: inset 0 0 10px rgba(0,255,136,0.1);
+}
+#log div { opacity: 0; animation: fadeIn .3s forwards; }
+@keyframes fadeIn { to { opacity: 1; } }
+#log .warn { color: #ffea00; }
+#log .err { color: #ff2a2a; }
+
+/* ================= ПРОГРЕСС ================= */
+.progress-wrap {
+  margin-top: 15px; height: 8px; background: #1a0000;
+  border-radius: 4px; overflow: hidden; border: 1px solid #ff2a2a44;
+  box-shadow: inset 0 0 10px #000;
+}
+#progress {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, #ff2a2a, #ffea00);
+  box-shadow: 0 0 15px #ff2a2a;
+  transition: width .3s;
+}
+
+/* ================= ЭКРАН ВЫХОДА ================= */
+#exit-screen {
+  display: none; position: fixed; inset: 0; z-index: 9999;
+  background: #000; flex-direction: column; justify-content: center; align-items: center;
+  color: #fff; padding: 20px; text-align: center;
+}
+#exit-screen h1 { color: #0f8; margin-bottom: 15px; font-size: 28px; text-shadow: 0 0 20px #0f8; }
+#exit-screen p { color: #fff; margin-bottom: 25px; font-size: 15px; }
+#exit-screen button {
+  padding: 16px 45px; font-size: 18px;
+  background: #0f8; color: #000; font-weight: bold;
+  border: none; border-radius: 8px;
+  cursor: pointer; font-family: 'Courier New', monospace;
+  box-shadow: 0 0 25px #0f8; transition: transform .1s;
+}
+#exit-screen button:active { transform: scale(0.95); }
+
+/* ================= УДАЛЕНИЕ ================= */
+#wipe {
+  display: none; position: fixed; inset: 0; z-index: 9998;
+  background: #000; color: #ff2a2a;
+  flex-direction: column; justify-content: center; align-items: center;
+  font-size: 22px; text-align: center; padding: 20px;
+}
+#wipe .bar {
+  width: 80%; max-width: 300px; height: 25px; margin-top: 25px;
+  border: 2px solid #ff2a2a; overflow: hidden; border-radius: 4px;
+}
+#wipe .bar > div {
+  height: 100%; width: 0%; background: #ff2a2a;
+  box-shadow: 0 0 25px #ff2a2a;
+  transition: width .1s linear;
+}
+
+/* ================= КРАШ ================= */
+#crash {
+  display: none; position: fixed; inset: 0; z-index: 10000;
+  background: #000; color: #0f8;
+  flex-direction: column; justify-content: center; align-items: center;
+  font-family: monospace; font-size: 14px; text-align: center; padding: 20px;
+  animation: crashIn .4s;
+}
+@keyframes crashIn { from { opacity: 0; transform: scale(1.5) rotate(5deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+#crash .err-code {
+  color: #ff2a2a; font-size: 30px; font-weight: bold;
+  margin-bottom: 20px; text-shadow: 0 0 20px #ff2a2a;
+  animation: glitch 1.5s infinite;
+}
+#crash .line { opacity: 0; animation: fadeIn .4s forwards; margin: 6px 0; color: #0f8; }
+#crash .line.red { color: #ff2a2a; }
+#crash .cursor { display: inline-block; width: 10px; height: 16px; background: #0f8; margin-left: 4px; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ================= АНИМАЦИИ ================= */
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20% { transform: translateX(-15px) rotate(-2deg); }
+  40% { transform: translateX(15px) rotate(2deg); }
+  60% { transform: translateX(-10px) rotate(-1deg); }
+  80% { transform: translateX(10px) rotate(1deg); }
+}
+.shake { animation: shake .5s cubic-bezier(.36,.07,.19,.97) both; }
+</style>
+</head>
+<body>
+
+<!-- ФОН -->
+<div id="bg-image"></div>
+<div id="bg-overlay"></div>
+
+<!-- ЭФФЕКТЫ -->
+<canvas id="matrix"></canvas>
+<div class="crt"></div>
+<div class="vignette"></div>
+
+<!-- ОСНОВНОЙ БЛОК -->
+<div id="l" class="b">
+  <div class="glitch">⚠ SYSTEM BREACH ⚠</div>
+  <p>Ваше устройство зашифровано хакерской группировкой. Через 48 часов все данные будут уничтожены. Введите код разблокировки.</p>
+  <div class="t" id="t">48:00:00</div>
+  <div class="progress-wrap"><div id="progress"></div></div>
+  <input type="password" id="p" placeholder="••••••" inputmode="numeric" maxlength="6" autocomplete="off">
+  <div id="e"></div>
+  <div id="log"></div>
+</div>
+
+<!-- ЭКРАН УСПЕХА -->
+<div id="exit-screen">
+  <h1>✅ ДОСТУП РАЗРЕШЕН</h1>
+  <p>Шифрование снято. Можете закрыть приложение.</p>
+  <button id="closeBtn">ЗАКРЫТЬ</button>
+</div>
+
+<!-- ЭКРАН УДАЛЕНИЯ -->
+<div id="wipe">
+  <div>💀 УДАЛЕНИЕ ДАННЫХ 💀</div>
+  <div class="bar"><div id="wipebar"></div></div>
+  <div id="wipepct" style="margin-top:15px;font-size:16px;">0%</div>
+</div>
+
+<!-- ЭКРАН КРАША -->
+<div id="crash">
+  <div class="err-code">💥 SYSTEM CRASH 💥</div>
+  <div class="line">Критическая ошибка: 0xDEADBEEF</div>
+  <div class="line red">Данные устройства уничтожены</div>
+  <div class="line">Приложение будет закрыто...</div>
+  <div class="line" style="margin-top:25px;">Нажмите в любом месте, чтобы перезапустить<span class="cursor"></span></div>
+</div>
+
+<script>
+/* ================= МАТРИЦА ================= */
+const cvs = document.getElementById('matrix');
+const ctx = cvs.getContext('2d');
+let W, H, cols, drops;
+function resize() {
+  W = cvs.width = innerWidth;
+  H = cvs.height = innerHeight;
+  cols = Math.floor(W / 16);
+  drops = Array(cols).fill(1);
+}
+resize();
+addEventListener('resize', resize);
+const chars = "01アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789";
+function drawMatrix() {
+  ctx.fillStyle = 'rgba(0,0,0,0.1)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.font = '16px monospace';
+  for (let i = 0; i < drops.length; i++) {
+    const ch = chars[Math.floor(Math.random() * chars.length)];
+    ctx.fillStyle = Math.random() > 0.95 ? '#fff' : '#ff2a2a';
+    ctx.fillText(ch, i * 16, drops[i] * 16);
+    if (drops[i] * 16 > H && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  }
+}
+setInterval(drawMatrix, 60);
+
+/* ================= ПАРАЛЛАКС ФОНА ================= */
+const bgImage = document.getElementById('bg-image');
+document.addEventListener('mousemove', (e) => {
+  const x = (e.clientX / innerWidth - 0.5) * 10;
+  const y = (e.clientY / innerHeight - 0.5) * 10;
+  bgImage.style.transform = `scale(1.1) translate(${x}px, ${y}px)`;
+});
+window.addEventListener('deviceorientation', (e) => {
+  const x = (e.gamma || 0) * 0.5;
+  const y = (e.beta || 0) * 0.5;
+  bgImage.style.transform = `scale(1.1) translate(${x}px, ${y}px)`;
+});
+
+/* ================= ЛОГИКА ================= */
+const _k = [0x33,0x36,0x33,0x36,0x33,0x36];
+const PASSWORD = String.fromCharCode(..._k);
+
+let end = parseInt(localStorage.getItem('t')) || (Date.now() + 172800000);
+if (!end || end <= Date.now()) end = Date.now() + 172800000;
+let unlocked = false;
+let attempts = 0;
+const MAX_ATTEMPTS = 5;
+let locked = false;
+localStorage.setItem('t', end);
+localStorage.removeItem('att');
+
+const FAIL_PHRASES = [
+  "У тебя не получится это сделать. Осталось 4 попытки.",
+  "У тебя не получится это сделать. Осталось 3 попытки.",
+  "У тебя не получится это сделать. Осталось 2 попытки.",
+  "У тебя не получится это сделать. Осталась 1 попытка.",
+  "У тебя не получится это сделать. ПОПЫТКИ ИСЧЕРПАНЫ."
+];
+
+const tEl = document.getElementById('t');
+const eEl = document.getElementById('e');
+const pEl = document.getElementById('p');
+const lEl = document.getElementById('l');
+const exitEl = document.getElementById('exit-screen');
+const logEl = document.getElementById('log');
+const progEl = document.getElementById('progress');
+const wipeEl = document.getElementById('wipe');
+const wipebar = document.getElementById('wipebar');
+const wipepct = document.getElementById('wipepct');
+const crashEl = document.getElementById('crash');
+
+/* ================= ЗВУК ================= */
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+document.addEventListener('touchstart', initAudio, { once:true });
+document.addEventListener('click', initAudio, { once:true });
+
+function tone(freq, dur, type = 'sawtooth', vol = 0.2) {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type; o.frequency.value = freq; g.gain.value = vol;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + dur);
+}
+function errorSound() { tone(400, 0.3); setTimeout(() => tone(900, 0.3), 200); }
+function successSound() { tone(600, 0.15, 'sine', 0.3); setTimeout(() => tone(800, 0.15, 'sine', 0.3), 150); setTimeout(() => tone(1200, 0.3, 'sine', 0.3), 300); }
+function alarmSound() { for (let i = 0; i < 6; i++) setTimeout(() => tone(i % 2 ? 400 : 1000, 0.25, 'sawtooth', 0.25), i * 300); }
+function crashSound() { tone(200, 0.8, 'sawtooth', 0.4); setTimeout(() => tone(100, 1.2, 'square', 0.3), 400); }
+function vibrate(ms = 100) { if (navigator.vibrate) navigator.vibrate(ms); }
+
+/* ================= ТАЙМЕР ================= */
+const TOTAL = 172800000;
+setInterval(tick, 1000);
+tick();
+function tick() {
+  if (unlocked) return;
+  const r = end - Date.now();
+  if (r <= 0) { tEl.textContent = "00:00:00"; eEl.textContent = "ВРЕМЯ ВЫШЛО!"; return; }
+  const sec = Math.floor(r / 1000);
+  tEl.textContent =
+    `${String(Math.floor(sec/3600)).padStart(2,'0')}:` +
+    `${String(Math.floor((sec%3600)/60)).padStart(2,'0')}:` +
+    `${String(sec%60).padStart(2,'0')}`;
+  progEl.style.width = (100 - (r / TOTAL) * 100).toFixed(1) + '%';
+}
+
+/* ================= ЛОГ ================= */
+const logLines = [
+  ['> Подключение к устройству...', ''],
+  ['> IP: 192.168.' + Math.floor(Math.random()*255) + '.' + Math.floor(Math.random()*255), ''],
+  ['> Модель: iPhone' + (12 + Math.floor(Math.random()*6)), ''],
+  ['> iOS: ' + (15 + Math.floor(Math.random()*3)) + '.0', ''],
+  ['> Шифрование AES-256...', 'warn'],
+  ['> Ключ: ' + Math.random().toString(36).slice(2, 18).toUpperCase(), ''],
+  ['> Данные захвачены: ' + (Math.random()*50+10).toFixed(1) + ' GB', 'err'],
+  ['> Таймер запущен. Хеширование...', 'err'],
+];
+let logIdx = 0;
+function pushLog() {
+  if (logIdx >= logLines.length) return;
+  const [text, cls] = logLines[logIdx++];
+  const div = document.createElement('div');
+  div.textContent = text;
+  if (cls) div.className = cls;
+  logEl.appendChild(div);
+  if (logEl.children.length > 8) logEl.removeChild(logEl.firstChild);
+  setTimeout(pushLog, 800 + Math.random() * 800);
+}
+pushLog();
+
+/* ================= ВВОД ПАРОЛЯ ================= */
+pEl.addEventListener('input', () => {
+  if (locked || attempts >= MAX_ATTEMPTS) return;
+  pEl.value = pEl.value.replace(/\D/g, '');
+  if (pEl.value.length === 6) {
+    if (pEl.value === PASSWORD) {
+      unlocked = true;
+      localStorage.removeItem('t');
+      successSound();
+      vibrate(200);
+      lEl.style.display = 'none';
+      exitEl.style.display = 'flex';
+    } else {
+      attempts++;
+      vibrate(150);
+      errorSound();
+      if (attempts >= MAX_ATTEMPTS) {
+        eEl.textContent = FAIL_PHRASES[MAX_ATTEMPTS - 1];
+        eEl.style.color = "#f00";
+        pEl.value = "";
+        lockInput();
+        setTimeout(startWipe, 1200);
+      } else {
+        eEl.textContent = FAIL_PHRASES[attempts - 1];
+        pEl.value = "";
+        pEl.classList.remove('shake');
+        void pEl.offsetWidth;
+        pEl.classList.add('shake');
+      }
+    }
+  }
+});
+
+function lockInput() {
+  locked = true;
+  pEl.disabled = true;
+  pEl.value = "";
+  pEl.placeholder = "ДОСТУП ЗАБЛОКИРОВАН";
+}
+
+/* ================= УДАЛЕНИЕ + ВЫЛЕТ ================= */
+function startWipe() {
+  alarmSound();
+  wipeEl.style.display = 'flex';
+  let pct = 0;
+  const iv = setInterval(() => {
+    pct += Math.random() * 4;
+    if (pct >= 100) {
+      pct = 100;
+      clearInterval(iv);
+      setTimeout(showCrash, 600);
+    }
+    wipebar.style.width = pct + '%';
+    wipepct.textContent = Math.floor(pct) + '%';
+  }, 80);
+}
+
+/* ================= КРАШ И ВЫЛЕТ ================= */
+function showCrash() {
+  wipeEl.style.display = 'none';
+  crashEl.style.display = 'flex';
+  crashSound();
+  vibrate(500);
+
+  // Через 4 секунды — пытаемся выйти из приложения
+  setTimeout(() => {
+    try { window.close(); } catch(e) {}
+    try {
+      setTimeout(() => {
+        document.body.innerHTML = '<div style="background:#000;width:100vw;height:100vh;display:flex;justify-content:center;align-items:center;color:#333;font-family:monospace;font-size:14px;">Приложение закрыто</div>';
+        document.body.style.background = '#000';
+        setTimeout(() => { location.reload(); }, 2000);
+      }, 500);
+    } catch(e) {}
+  }, 4000);
+}
+
+crashEl.addEventListener('click', () => location.reload());
+
+/* ================= АНТИ-ВЫХОД ================= */
+history.pushState(null, '', location.href);
+window.addEventListener('popstate', () => {
+  if (unlocked) return;
+  history.pushState(null, '', location.href);
+  punish('Попытка выхода зафиксирована. +1 час к таймеру.');
+});
+
+document.addEventListener('contextmenu', e => { e.preventDefault(); return false; });
+document.addEventListener('selectstart', e => e.preventDefault());
+document.addEventListener('dragstart', e => e.preventDefault());
+
+document.addEventListener('keydown', e => {
+  if (unlocked) return;
+  const k = e.key.toLowerCase();
+  if ((e.metaKey || e.ctrlKey) && (k === 'w' || k === 'q' || k === 'r')) {
+    e.preventDefault(); punish('Горячая клавиша заблокирована.');
+  }
+  if (e.altKey && k === 'f4') { e.preventDefault(); punish('Alt+F4 заблокирован.'); }
+  if (k === 'escape') { e.preventDefault(); punish('Escape заблокирован.'); }
+});
+
+window.addEventListener('beforeunload', e => {
+  if (unlocked) return;
+  e.preventDefault(); e.returnValue = ''; return '';
+});
+
+const _realClose = window.close.bind(window);
+window.close = () => {
+  if (unlocked) return _realClose();
+  punish('Попытка закрыть приложение заблокирована.');
+};
+
+document.addEventListener('visibilitychange', () => {
+  if (unlocked) return;
+  if (document.visibilityState === 'visible') {
+    document.documentElement.requestFullscreen?.().catch(()=>{});
+    punish('Возврат в приложение зафиксирован.');
+  }
+});
+
+function punish(msg) {
+  if (unlocked) return;
+  end += 3600000;
+  localStorage.setItem('t', end);
+  eEl.textContent = msg;
+  document.body.classList.remove('shake');
+  void document.body.offsetWidth;
+  document.body.classList.add('shake');
+  vibrate(200);
+  setTimeout(() => { if (!unlocked && !locked) eEl.textContent = ''; }, 2500);
+}
+
+document.getElementById('closeBtn').addEventListener('click', () => {
+  exitEl.querySelector('p').textContent = 'Свайпните вверх, чтобы закрыть приложение.';
+  try { window.close(); } catch(e) {}
+});
+</script>
+
+</body>
+</html>
